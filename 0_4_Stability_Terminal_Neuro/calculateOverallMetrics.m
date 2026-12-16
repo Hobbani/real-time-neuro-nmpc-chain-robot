@@ -1,5 +1,6 @@
 function metrics = calculateOverallMetrics(x_Metric, y_Metric)
-        
+% Author: Hobbani
+
     % Store metrics in a structure
     metrics             = struct();
 %     metrics.R_squared   = sqrt(x_Metric.R_squared^2+y_Metric.R_squared^2);

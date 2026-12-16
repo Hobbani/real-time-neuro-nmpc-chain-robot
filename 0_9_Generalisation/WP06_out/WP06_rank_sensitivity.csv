@@ -1,0 +1,5 @@
+variant,rank_50_radbas,top3
+"Gaussian, n (paper)",1,"50 radbas, 60 radbas, 40 radbas"
+"Gaussian, n_eff",1,"50 radbas, 40 radbas, 100 radbas"
+"Laplace, n",1,"50 radbas, 40 radbas, 100 radbas"
+"Laplace, n_eff",1,"50 radbas, 40 radbas, 100 radbas"

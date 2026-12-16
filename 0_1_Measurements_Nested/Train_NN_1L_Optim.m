@@ -49,7 +49,7 @@ earlyStopFail   = 12;       % 'max_fail' for validation checks
 minGrad         = 1e-9;
 
 % For robustness, repeat per optimizer with different seeds
-% Extended for reviewer 2
+% Repeat each optimizer with ten seeds.
 numRepeats      = 10; 
 
 %% ---------- Helpers ----------

@@ -37,5 +37,5 @@ XmaxT = Xmax;
 
 save("terminal_nmpc_training_norm.mat","Xn","Y","scaler","input_keys",...
     "target_keys", "Xmin", "Xmax", "XminT", "XmaxT");
-fprintf("Normalized data saved to nested_nmpc_training_norm.mat\n");
+fprintf("Normalized data saved to terminal_nmpc_training_norm.mat\n");
 

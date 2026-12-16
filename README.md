@@ -1,393 +1,81 @@
-# Reproducibility Package
-## Learning Nested NMPC Policies: A Real-Time Neuro-Controller for Mobile Robots
+# Real-time Neuro-NMPC for a tracked mobile robot
 
-This repository provides the datasets, scripts, trained models, simulation results, runtime benchmarks, and real-world experiment evaluations used in the paper:
+Reproducibility package for the revised *Robotica* submission **Learning Nested Nonlinear Model Predictive Controller Policies: A Real-Time Neuro-Controller for Mobile Robots** by Hamza Hobbani, Fernando Perez-Peña and Karsten Schmidt.
 
-**“Learning Nested NMPC Policies: A Real-Time Neuro-Controller for Mobile Robots”**  
-H. Hobbani, F. Perez-Peña, K. Schmidt (IJCAS, 2026)
+The experiments compare a Terminal-NMPC controller, a Nested-NMPC teacher and a neural network trained to imitate that teacher on the Horizon XIX robot. The network predicts left and right chain commands. The study measures how closely it reproduces the teacher's commands, how it follows waypoints and how much time the control law takes on a Raspberry Pi 4.
 
-The purpose of this repository is to enable reproducibility of the teacher–student policy compression pipeline in which a nested NMPC controller is approximated by a compact neural surrogate suitable for embedded execution on the Horizon XIX tracked mobile robot platform.
+## Field experiments
 
-The repository includes:
+The [field guide](0_8_Real_World_Tests/README.md) connects the recordings to Figures 4, 15–17 and 19 and Tables 10–12 and 16. The two repeated campaigns add 150 ROS 2 bags, about 1 GB before Git compression. Each bag includes its SQLite database and ROS 2 metadata.
 
-- ROS2 bag recordings from real-world experiments
-- synthetic training datasets generated from NMPC teacher policies
-- MATLAB scripts for neural-network training and architecture selection
-- runtime benchmarking datasets
-- simulation validation experiments
-- disturbance-rejection experiments
-- residual analysis supporting information-criterion model selection
-- extrapolation experiments beyond the nominal training region
-- constraint-consistency and fallback-controller evaluations
+| Campaign | Date | Scenarios × controllers × repeats | Neuro-NMPC configuration |
+| --- | --- | --- | --- |
+| [1](0_8_Real_World_Tests/2026-03-28) | 28 March 2026 | 4 × 3 × 1 = 12 | Network with command saturation and waypoint stop |
+| [2](0_8_Real_World_Tests/2026-11-29/runs.csv) | 29 November 2026 | 4 × 3 × 5 = 60 | Same firmware as Campaign 1. The monitor is evaluated offline. |
+| [3](0_8_Real_World_Tests/2026-12-05/runs.csv) | 5 December 2026 | 5 × 3 × 6 = 90 | Waypoint segmentation, heading monitor and sliding-mode fallback active |
 
-## Relation to Previous Work
+In Campaign 3 the mean evaluation time fell from 15.46 ms for Nested-NMPC to 0.0141 ms for supervised Neuro-NMPC. The student completed each route more slowly than its teacher. It stayed closer to the straight segments between waypoints in four of five scenarios. [Tracking results](0_8_Real_World_Tests/Sec44_2026-12-05/Sec44_summary.csv) · [Pooled timing](0_8_Real_World_Tests/Sec44_2026-12-05/Sec44_runtime_pooled.csv) · [Timing by component](0_8_Real_World_Tests/Sec44_2026-12-05/Sec44_runtime_parts.csv)
 
-This repository extends a sequence of earlier publications on modeling and nonlinear predictive control of the Horizon XIX tracked mobile robot platform:
+![Controller evaluation times and cross-track RMS error in the 90 runs of Campaign 3](0_8_Real_World_Tests/Sec44_2026-12-05/Fig_Sec44_Repeatability_Runtime.png)
 
-Hobbani, H., Perez-Peña, F., Schmidt, K.  
-Modeling and Identification of a Chain-Based Mobile Robot: A Nonlinear Approach Using Particle Swarm Optimization and Information Criteria  
-International Journal of Control, Automation and Systems (2025)  
-https://link.springer.com/article/10.1007/s12555-025-0388-8
+## Verify a checkout
 
-Hobbani, H., Perez-Peña, F., Schmidt, K.  
-Real-Time Feasible Nonlinear Model Predictive Control for Waypoint Following of a Chain-Based Mobile Robot  
-International Journal of Control, Automation and Systems (2026)  
-https://link.springer.com/article/10.1007/s12555-026-00076-9
+From the repository root, use Python 3.10 or later in an environment with NumPy and SciPy. The first check needs only NumPy. It reads the recordings directly with Python's SQLite module, validates the SHA-256 digests, trial assignments and message counts, then compares per-run and pooled controller timings with the archived CSVs. It requires no ROS installation, MATLAB licence or robot.
 
-The present repository builds directly on these results.  
-In particular:
+```sh
+python -m pip install -r requirements.txt
+python 0_8_Real_World_Tests/verify_campaigns.py
+```
 
-• the nonlinear rover model originates from the identification study  
-• the Terminal-NMPC and Nested-NMPC teacher controllers follow the predictive-control framework developed previously  
-• the ROS2 deployment architecture corresponds to the real-time navigation stack introduced in the NMPC implementation paper
+Expect 60 verified recordings for November and 90 for December. The following commands reproduce the supervisor analyses. The last two write the data for Figure 16.
 
-The contribution of the present work is the compression of the Nested-NMPC teacher policy into a lightweight neural surrogate suitable for embedded deployment.
+```sh
+python 0_11_Supervision/wp08_stats.py
+python 0_11_Supervision/wp09_ood.py
+python 0_8_Real_World_Tests/wp08_field_replay.py
+python 0_11_Supervision/wp09_field.py
+```
 
-# Scope and Limitations
+## Reproduce the paper
 
-This repository reproduces the experiments reported in the paper for the considered Horizon XIX platform, waypoint-following tasks, and nominal sensing setup. It does not claim formal closed-loop guarantees for the neural surrogate beyond the supervisory mechanisms implemented here.
+The MATLAB analyses use R2024b. Run each entry point from its own directory. Start a fresh MATLAB session when switching between Simulink experiments because the two stability models and several network functions share names. Avoid adding the entire tree to the MATLAB path. Some scripts overwrite saved results. Use a separate checkout for retraining if you want to retain the supplied checkpoints.
 
-# Repository Structure
+| Manuscript | Directory and entry point | Result |
+| --- | --- | --- |
+| §3.2, Figure 2 | [Nested measurements](0_1_Measurements_Nested) and [Terminal measurements](0_2_Measurements_Terminal) · `Get_ROS2_Bags`, then `Prepare_XY_NN` | Teacher samples and normalization parameters |
+| §3.3, Table 3 | Same two directories · `Train_NN_1L`, `Analyze_AIC_BIC`, `Train_NN_1L_Optim` | Architecture sweep, information criteria and optimizer comparison |
+| Figure 3 | [Residual analysis](0_3_Residual_Analysis/Residual_Analysis.m) | Validation residuals of the sweep model |
+| Figures 4 and 5, Table 4 | [Generalisation](0_9_Generalisation) · `WP06_Residuals_InfoCriteria`, `Figure4_Deployed_WP05`, `WP05_Split_Normalisation_Retrain` | Residual map, deployed model and split comparison. Generate the Campaign 2 teacher replay cache first. |
+| §4.1, Figure 7 | [Runtime analysis](0_5_Runtime_Analysis/Analyze_NN_Runtime_Neurons.m) | [Isolated inference times](0_5_Runtime_Analysis/nn_runtime_neurons_summary.csv) in seconds, including P95 and P99 |
+| §4.2, Figures 8–10, Tables 6–7 | [Nominal simulation](0_6_Simulation_Results/Run_Nominal_H6_WP10.m) | Three trajectories, saturation and wrapped heading differences at control horizon 6 |
+| Figure 11, Table 8 | [Disturbances](0_7_Disturbance_Rejection) · `Neuro_NMPC_Disturbance` for saved signals or `Disturbance_Rejection_Neuro` to simulate | Responses to slip, velocity bias and yaw disturbance |
+| Figures 12–13, Table 9 | [Supervision](0_11_Supervision) · `Run_Chain_Model_Neuro_NMPC_Stability`, `Run_Chain_Model_Neuro_NMPC_Stability_Fallback` | Extrapolation and the four segmentation/fallback combinations. `Plot_Fallback_Ablation_WP08` redraws Figure 13 from archived signals. |
+| §§4.3–4.4, Figures 15–17, Tables 10–12 | [Field workflow](0_8_Real_World_Tests/README.md) | Single runs, repeated runs, monitor replay, executed fallback and closed-loop timing |
+| §4.5, Figure 18, Tables 13–14 | [Teacher comparison](0_4_Stability_Terminal_Neuro) · `Combine_Figures`, `Run_Teacher_Student_Preservation_WP03` | Two teachers and their respective students in simulation. [Closed-loop metrics](0_4_Stability_Terminal_Neuro/WP03_sim/WP03_sim_closed_loop.csv) |
+| Table 15 | [Matched students](0_9_Generalisation/Run_Teacher_Student_Matched_WP05.m) | [Matched simulation](0_9_Generalisation/WP05_sim_out/WP05_sim_closed_loop.csv) using the supplied matched networks and teacher traces |
+| Figure 19, Table 16 | [Field replay](0_8_Real_World_Tests/Auto_Nav_Teacher_Preservation_WP03.m) | Command errors, turn metrics and pairwise path distances |
+| §§3.5 and 4.5, Figure 20 | [Error propagation](0_10_Error_Propagation) · `Plot_Error_Propagation_WP07` for saved results or `Run_Error_Propagation_WP07` for a new simulation | [Segments paired by active goal](0_10_Error_Propagation/WP07_out/WP07_segments.csv) and error budget |
 
-The repository is organized according to the experimental pipeline described in the manuscript:
+Figures 1, 6 and 14 show the hardware, architecture and test setup. The remaining tables describe related work, settings and definitions. The `WP` suffixes identify analysis scripts. Figure and table references above follow the revised manuscript.
 
-0_1_Measurements_Nested  
-0_2_Measurements_Terminal  
-0_3_Residual_Analysis  
-0_4_Stability_Terminal_Neuro  
-0_5_Runtime_Analysis  
-0_6_Simulation_Results  
-0_7_Disturbance_Rejection  
-0_8_Real_World_Tests
+### Dependencies
 
-Each directory corresponds to one evaluation block reported in the paper.
+- ROS Toolbox reads ROS 2 bags. The robot ran ROS 2 Humble on Ubuntu Server on a Raspberry Pi 4 Model B with 8 GB RAM.
+- Deep Learning Toolbox provides `fitnet` and the saved network objects. GPU training uses Parallel Computing Toolbox and a compatible GPU. The reported training used a Quadro P2000, with `trainlm` and `trainbr` on the CPU.
+- Simulink and Optimization Toolbox are needed for simulation with the predictive controllers. Statistics and Machine Learning Toolbox supplies statistics such as Spearman correlation. Saved signals and CSVs allow inspection without repeating training or simulation.
 
-# Reproduction Workflow
+### Model and training protocol
 
-A minimal reproduction path is:
+The Nested-NMPC teacher uses a 0.1 s sampling period, control horizon 6, nested prediction horizon 12, componentwise input limits of ±0.4 m/s and a control-gradient penalty of 0.05. It warm-starts the SQP solver in `fmincon` from the last sequence and allows up to 50 iterations. The waypoint acceptance radius is 0.3 m. The [earlier Nested-NMPC package](https://github.com/Hobbani/real-time-nested-nmpc-chain-robot) documents the underlying controller.
 
-1. Prepare the training data from the Nested-NMPC and Terminal-NMPC measurements: 0_1_Measurements_Nested/Prepare_XY_NN.m
-2. Run the architecture sweep: 0_1_Measurements_Nested/Train_NN_1L.m
-3. Run the optimizer comparison: 0_1_Measurements_Nested/Train_NN_1L_Optim.m
-4. Reproduce the residual analysis: 0_3_Residual_Analysis/Residual_Analysis.m
-5. Reproduce the runtime analysis: 0_5_Runtime_Analysis/Analyze_NN_Runtime_Neurons.m
-6. Reproduce the simulation results: 0_6_Simulation_Results/Neuro_NMPC_Simulation.m
-7. Reproduce the disturbance-rejection experiments: 0_7_Disturbance_Rejection/Neuro_NMPC_Disturbance.m
-8. Reproduce the real-world post-processing results: 0_8_Real_World_Tests/Auto_Nav_Mode_Analysis_Neuro_All_Scenarios.m
+The deployed [network](0_1_Measurements_Nested/nn1layer_best_trainlm.m) takes distance and wrapped heading error to the active target plus the two filtered measured chain velocities. Apply the stored [input scaling](0_1_Measurements_Nested/nested_nmpc_training_norm.mat) before inference. The single hidden layer has 50 `radbas` units. The generated function includes the inverse of the network's internal `mapminmax` output processing and returns chain commands in m/s.
 
-# Software and Hardware Environment
+The deployed training used global min–max scaling and a 70/15/15 samplewise split. The `trainscg` sweep used `rng(42)`. The optimizer comparison used ten repetitions per optimizer with seed `1000 + 13*rep + io`. The deployed `trainlm` network has seed 1027. Nearby samples of the same trajectory can fall into different subsets and global scaling uses the full feature range. The [additional evaluation](0_9_Generalisation/WP05_out/WP05_summary.csv) keeps trajectory segments together and fits scaling on training samples only. The matched students use the same architecture and optimizer for both teachers. Only the Nested-trained student ran on the robot.
 
-The reported results were generated using:
+The error analysis is conditional on the model and observed trajectories. The campaigns used onboard odometry on a flat grass field without obstacles. They do not establish a general stability guarantee or measure obstacle avoidance.
 
-- MATLAB R2024b for post-processing, training, and evaluation
-- Simulink for model-based simulation components
-- ROS 2 Foxy for robot-side deployment and bag recording
-- Ubuntu Server on Raspberry Pi 4 Model B (8 GB)
-- NVIDIA Quadro P2000 GPU for neural-network training
+## Citation
 
-# Controller Overview
+Hamza Hobbani, Fernando Perez-Peña and Karsten Schmidt. *Learning Nested Nonlinear Model Predictive Controller Policies: A Real-Time Neuro-Controller for Mobile Robots*. Revised manuscript submitted to *Robotica*.
 
-Three controllers are evaluated throughout the experiments:
-
-| Controller | Description |
-|-----------|-------------|
-| Terminal-NMPC | Standard nonlinear MPC with terminal penalty |
-| Nested-NMPC | Teacher controller using nested horizon weighting |
-| Neuro-NMPC | Neural surrogate approximating the Nested-NMPC policy |
-
-The Neuro-NMPC controller replaces the online SQP optimization stage with a static mapping learned from teacher-generated state–action trajectories.
-
-# Prediction Model Used by the Teacher Controller
-
-The Nested-NMPC teacher policy uses the discrete-time chain-velocity state-space model introduced in the Horizon XIX identification study.
-
-The model includes:
-
-• kinematic pose propagation  
-• motor PI dynamics  
-• encoder-based velocity feedback structure  
-
-No additional state constraints are imposed during optimization.
-
-# Nested NMPC Teacher Configuration
-
-The dataset-generation controller uses the following configuration:
-
-| Parameter | Value |
-|-----------|-------|
-Sampling time | 0.1 s
-Control horizon | 6
-Nested prediction horizon | 12
-Solver | MATLAB fmincon (SQP)
-Warm start | previous optimal control sequence
-Input bounds | ±0.4 m/s
-Control penalty | λ = 0.05
-State constraints | none explicit
-Maximum SQP iterations | 50
-Waypoint switching tolerance | 0.3 m
-
-These parameters correspond exactly to the teacher policy used for dataset generation.
-
-# Neural Policy Input Features
-
-The neural surrogate controller does not operate on absolute workspace coordinates.
-
-Instead, the policy is trained using relative goal-error features extracted from the NMPC state representation:
-
-• distance-to-goal
-• heading error
-• previous left chain velocity
-• previous right chain velocity
-
-This representation ensures translational invariance of the learned policy and enables generalization across the workspace.
-
-# Dataset Generation
-
-Training samples were extracted only during:
-
-• automatic navigation mode
-• active Nested-NMPC execution
-• waypoint-tracking segments
-
-Manual operation intervals were excluded.
-
-Waypoints:
-
-• 80 Sobol-distributed positions
-• workspace: [0, 20] × [0, 20] m
-• sampling time: 0.1 s
-
-Datasets originate from:
-0_1_Measurements_Nested/bags
-0_2_Measurements_Terminal/bags
-
-# Waypoint Segmentation Strategy
-
-To prevent extrapolation outside the training region, waypoint transitions are automatically segmented such that
-
-‖p(k+1) − p(k)‖ ≤ 20 m
-
-Intermediate targets are generated along the straight-line connection between the robot position and the final waypoint.
-
-Segment switching tolerance:
-
-0.3 m
-
-# Neural Network Training Configuration
-
-The neural surrogate controller is obtained using a structured three-stage training pipeline:
-
-1. architecture sweep
-2. information-criterion-based ranking
-3. optimizer retraining
-
-Training setup:
-
-| Parameter | Value |
-|-----------|-------|
-Input normalization | min–max scaling to [-1, 1]
-Output normalization | not applied
-Dataset split | 70% training / 15% validation / 15% testing
-Loss function | mean squared error
-Early stopping | max_fail = 12
-Maximum epochs | 2000
-Minimum gradient threshold | 1e-9
-Architecture sweep optimizer | trainscg
-Final optimizer | trainlm
-Hidden layer size | 50 neurons
-Activation function | radbas
-
-Achieved regression accuracy:
-
-R² ≈ 0.985  
-RMSE ≈ 0.023 m/s
-
-# Random Seed Configuration
-
-Architecture sweep experiments were performed using a fixed initialization seed:
-
-rng(42)
-
-Optimizer comparison experiments used deterministic seed sequences defined as
-
-s(io,rep) = 1000 + 13·rep + io
-
-# Residual Analysis Supporting Information Criteria
-
-Residual analysis of the validation errors supports the Gaussian approximation underlying likelihood-based information criteria.
-
-Observed residual statistics:
-
-mean ≈ 0  
-standard deviation ≈ 2.3 × 10⁻²
-
-Deviations occur primarily in the outer quantiles and do not affect ranking consistency across candidate architectures.
-
-Validation residual distributions used for AICc/BIC architecture ranking:
-
-![Residual analysis](0_3_Residual_Analysis/residual_analysis_aicc_bic.png)
-
-# Runtime Analysis on Embedded Hardware
-
-Runtime measurements were performed on a Raspberry Pi 4.
-
-| Hidden neurons | Runtime |
-|---------------|---------|
-10 | 4.7 µs
-50 | 12.9 µs
-100 | 18.5 µs
-
-The nested NMPC teacher controller requires approximately:
-
-20 ms per control step
-
-This corresponds to an acceleration factor of approximately:
-
-1500×
-
-relative to the optimization-based controller implementation.
-
-Measured neural-controller inference time versus network size:
-
-![Runtime scaling](0_5_Runtime_Analysis/runtime_vs_neurons_us.png)
-
-# Supervisory Feasibility Structure
-
-The Neuro-NMPC deployment architecture includes three execution-level safety layers:
-
-1. waypoint segmentation
-2. actuator saturation
-3. heading-consistency feasibility test
-
-If the neural command violates feasibility conditions, control authority switches temporarily to the sliding-mode fallback controller.
-
-# Constraint Consistency Analysis
-
-The neural surrogate controller is evaluated with respect to actuator feasibility and supervisory fallback activation.  
-The following figures compare saturation behaviour and recovery mechanisms between Terminal-NMPC, Nested-NMPC, and Neuro-NMPC controllers.
-
-### Saturation behaviour (Nested NMPC teacher)
-
-![Nested saturation behaviour](0_4_Stability_Terminal_Neuro/nested_saturation_simulation.png)
-
-### Fallback activation behaviour
-
-![Fallback activation](0_4_Stability_Terminal_Neuro/nested_fallback_simulation.png)
-
-### Combined saturation and fallback comparison
-
-![Saturation fallback comparison](0_4_Stability_Terminal_Neuro/nested_terminal_saturation_fallback_simulation.png)
-
-Temporary bound violations appear mainly during long waypoint transitions.  
-The supervisory saturation layer guarantees actuator feasibility, while the fallback controller ensures convergence when neural commands temporarily violate heading-consistency conditions.
-
-# Teacher-Policy Ablation Study
-
-The repository includes a comparative ablation in which two neural policies are trained under identical preprocessing and optimizer-selection conditions:
-
-- Neuro policy distilled from a Nested-NMPC teacher
-- Neuro policy distilled from a Terminal-NMPC teacher
-
-This comparison isolates the effect of the teacher formulation from the approximation capability of the neural network itself.
-
-![Controller comparison](0_4_Stability_Terminal_Neuro/comparison_terminal_neuro_nmpc.png)
-
-# Simulation Results
-
-Simulation experiments compare Terminal-NMPC, Nested-NMPC, and Neuro-NMPC controllers.
-
-| Metric | Terminal | Nested | Neuro |
-|-------|----------|--------|-------|
-R² | 66.73 | 68.19 | 64.67
-RMSE | 3.14 | 3.08 | 3.24
-ISE | 1.03e4 | 9.84e3 | 1.09e4
-IAE | 1.04e3 | 1.003e3 | 1.06e3
-ITAE | 4.48e5 | 4.26e5 | 4.52e5
-ITSE | 4.29e6 | 4.08e6 | 4.55e6
-
-The neural surrogate preserves the dominant closed-loop behaviour of the teacher policy while remaining computationally lightweight.
-
-Comparison of Terminal-NMPC, Nested-NMPC, and Neuro-NMPC:
-
-![Simulation comparison](0_6_Simulation_Results/simulation_results.png)
-
-# Disturbance Rejection Experiments
-
-Closed-loop disturbance responses were evaluated under the following perturbations:
-
-- asymmetric track slip
-- additive velocity bias
-- yaw-rate disturbance
-
-Recovery behaviour remains comparable to the Nested-NMPC baseline across all tested scenarios.
-
-Closed-loop behaviour under slip, velocity bias, and yaw disturbances:
-
-![Disturbance rejection](0_7_Disturbance_Rejection/disturbance_results.png)
-
-# Real-World Experiments
-
-The directory `0_8_Real_World_Tests/2026-03-28/` contains the raw ROS2 bag recordings and per-scenario post-processing figures for the four real-world waypoint experiments reported in the paper.
-
-Experiments were conducted on the Horizon XIX tracked mobile robot across four waypoint scenarios.
-
-Observed tracking performance:
-
-RMSE ≈ 2.3 – 5.1 m  
-R² ≈ 62 – 70 %
-
-These results indicate that the dominant waypoint-following behaviour of the Nested-NMPC teacher is largely preserved under embedded deployment conditions.
-
-Tracking performance across four waypoint scenarios:
-
-![Real-world experiments](0_8_Real_World_Tests/real_world_results.png)
-
-# Runtime Dataset (ROS2 Bags)
-
-Runtime benchmarking datasets are located in:
-
-0_5_Runtime_Analysis/runtime_bags_neurons/
-
-Each ROS2 bag contains:
-
-/nn_runtime  
-/neuron_num
-
-Sampling frequency:
-
-10 Hz
-
-Recording duration per configuration:
-
-120 s
-
-
-# Stability Supervision Layer
-
-Deployment architecture includes the following supervisory mechanisms:
-
-- waypoint segmentation
-- actuator saturation
-- heading feasibility test
-- sliding-mode fallback controller
-- VFH+ obstacle-avoidance filtering
-
-These components ensure bounded closed-loop behaviour outside the nominal training region.
-
-
-# MATLAB Requirements
-
-Required toolboxes:
-
-Robotics System Toolbox  
-Deep Learning Toolbox  
-Optimization Toolbox  
-Simulink
-
-
-# Citation
-
-If this repository contributes to your work, please cite:
-
-Hobbani, H., Perez-Peña, F., Schmidt, K.  
-Learning Nested NMPC Policies: A Real-Time Neuro-Controller for Mobile Robots
+Related work includes the [Horizon XIX modelling and identification study](https://link.springer.com/article/10.1007/s12555-025-0388-8) and the [real-time waypoint-following NMPC study](https://link.springer.com/article/10.1007/s12555-026-00076-9).

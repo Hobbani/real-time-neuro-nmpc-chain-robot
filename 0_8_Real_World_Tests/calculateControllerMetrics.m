@@ -1,20 +1,21 @@
 function metrics = calculateControllerMetrics(refTrajectory, drivenTrajectory, timeVector)
+% Author: Hobbani
     % Calculate the metrics to assess controller performance
-    
+
     % Ensure refTrajectory and drivenTrajectory have the same length
     assert(length(refTrajectory) == length(drivenTrajectory), ...
         'Reference and driven trajectories must have the same length');
-    
+
     % Ensure timeVector matches the length of trajectories
     assert(length(timeVector) == length(refTrajectory), ...
         'Time vector must match the length of the trajectories');
-    
+
     % Replace zeros in reference trajectory with a small non-zero value
     refTrajectory(refTrajectory == 0) = eps;
-    
+
     % Calculate Error
     error = refTrajectory - drivenTrajectory;
-    
+
     % Calculate the mean of the reference trajectory
     meanRef = mean(refTrajectory);
 
@@ -37,7 +38,7 @@ function metrics = calculateControllerMetrics(refTrajectory, drivenTrajectory, t
 
     % Integral of Time-weighted Squared Error (ITSE)
     ITSE = trapz(timeVector, timeVector .* error.^2);
-    
+
     % Store metrics in a structure
     metrics = struct();
     metrics.R_squared = R_squared;

@@ -1,0 +1,21 @@
+# MATLAB and Simulink build products
+*.asv
+*.slxc
+slprj/
+*_ert_rtw/
+0_9_Generalisation/WP05_sim/
+0_8_Real_World_Tests/*/cache/
+0_8_Real_World_Tests/*_2026-*/*.fig
+0_8_Real_World_Tests/*_2026-*/*.pdf
+0_10_Error_Propagation/WP07_out/*.fig
+0_10_Error_Propagation/WP07_out/*.pdf
+0_9_Generalisation/WP06_out/*.fig
+0_9_Generalisation/WP06_out/*.pdf
+
+# SQLite sidecars and Python caches
+*.db3-wal
+*.db3-shm
+*.db3-journal
+__pycache__/
+.venv/
+.ruff_cache/
